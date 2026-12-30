@@ -1,6 +1,5 @@
 // Traditional Chinese (Taiwan) UI strings. Unmatched text keeps its original spelling.
-(() => {
-  const labels = new Map([
+export const labels = new Map([
     ["ESP32‑S3 emulator — Atech 14‑port board", "ESP32‑S3 模擬器 — Atech 14 埠開發板"],
     ["starting…", "啟動中…"],
     ["loading…", "載入中…"],
@@ -397,6 +396,8 @@
     ["(right Alt/Option) and press", "（右側 Alt／Option），再按"],
     [": a filter sweep over everything.", "，讓所有聲部一起掃頻。"],
     ["plays the page's part alone; again brings the others back.", "可單獨播放目前頁面的聲部，再按一次恢復全部聲部。"],
+    ["After a minute without a key the screen shows the planets; pressing", "一分鐘未按鍵後，螢幕會顯示行星；按"],
+    ["twice shows them at once. Any key brings the page back.", "兩次即可立即顯示行星。按任意鍵返回原畫面。"],
     ["If the sound breaks up, look at the speed above the screen: below 100% this computer cannot keep up. The first half minute is the slowest.", "如果聲音斷斷續續，請查看螢幕上方的速度。低於 100% 表示這台電腦跟不上播放速度，前 30 秒通常最慢。"],
     ["Reloading the page starts ORRERY from the beginning, without your changes.", "重新整理網頁會讓 ORRERY 從頭開始，先前的變更不會保留。"],
     ["The whole manual", "完整手冊"],
@@ -666,11 +667,9 @@
     ["# what the agent reads back (this run, verbatim)", "# AI 助理讀取的原始輸出"],
     ["# the second page, as the firmware drew it", "# 韌體繪製的第二頁"],
   ]);
-  const query = new URLSearchParams(location.search);
-  let lang = query.get('lang');
-  if (!lang) try { lang = localStorage.getItem('esp32sim-lang'); } catch (_) {}
-  if (lang !== 'zh-TW') lang = 'en';
 
+export function createTranslator() {
+  let lang = 'en';
   function message(s) {
     if (labels.has(s)) return labels.get(s);
     const suffix = ' · esp32sim';
@@ -756,55 +755,36 @@
     if (!node.matches(skip)) node.childNodes.forEach(visit);
   }
 
-  function install() {
-    const header = document.querySelector('header nav .links') || document.querySelector('body > header');
-    if (!header) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'wb-button';
-    button.id = 'wbLanguage';
-    header.append(button);
-    const observer = new MutationObserver(records => {
-      for (const r of records) {
-        if (!r.target.isConnected || r.target.closest(skip)) continue;
-        if (r.type === 'attributes') visit(r.target);
-        else for (const node of r.addedNodes) if (node.isConnected) visit(node);
-      }
-    });
-    // Only the packaged, same-origin Web Bluetooth example has a srcdoc frame.
-    const demo = document.querySelector('iframe#demo');
-    function frame() {
-      const doc = demo?.contentDocument;
-      if (!doc?.body || doc.URL !== 'about:srcdoc') return;
-      doc.documentElement.lang = lang;
-      visit(doc.body);
-      if (doc.querySelector('title')) visit(doc.querySelector('title'));
-      if (lang === 'zh-TW') observer.observe(doc.body, {childList:true, subtree:true});
+  const observer = new MutationObserver(records => {
+    for (const r of records) {
+      if (!r.target.isConnected || r.target.closest(skip)) continue;
+      if (r.type === 'attributes') visit(r.target);
+      else for (const node of r.addedNodes) if (node.isConnected) visit(node);
     }
-    demo?.addEventListener('load', frame);
-    function apply() {
-      observer.disconnect();
-      document.documentElement.lang = lang;
-      button.textContent = lang === 'zh-TW' ? 'English' : '繁體中文';
-      button.lang = lang === 'zh-TW' ? 'en' : 'zh-TW';
-      try { localStorage.setItem('esp32sim-lang', lang); } catch (_) {}
-      visit(document.body);
-      frame();
-      visit(document.querySelector('title'));
-      if (lang === 'zh-TW') {
-        const options = {childList:true, subtree:true, attributeFilter:attributes};
-        observer.observe(document.body, options);
-        observer.observe(document.querySelector('title'), options);
-      }
-    }
-    button.onclick = () => {
-      lang = lang === 'zh-TW' ? 'en' : 'zh-TW';
-      const url = new URL(location.href);
-      url.searchParams.set('lang', lang);
-      history.replaceState(history.state, '', url);
-      apply();
-    };
-    apply();
+  });
+  // Only the packaged, same-origin Web Bluetooth example has a srcdoc frame.
+  const demo = document.querySelector('iframe#demo');
+  function frame() {
+    const doc = demo?.contentDocument;
+    if (!doc?.body || doc.URL !== 'about:srcdoc') return;
+    doc.documentElement.lang = lang;
+    visit(doc.body);
+    if (doc.querySelector('title')) visit(doc.querySelector('title'));
+    if (lang === 'zh-TW') observer.observe(doc.body, {childList:true, subtree:true});
   }
-  document.addEventListener('DOMContentLoaded', install);
-})();
+  demo?.addEventListener('load', frame);
+  function apply(next) {
+    observer.disconnect();
+    lang = next;
+    document.documentElement.lang = lang;
+    visit(document.body);
+    frame();
+    visit(document.querySelector('title'));
+    if (lang === 'zh-TW') {
+      const options = {childList:true, subtree:true, attributeFilter:attributes};
+      observer.observe(document.body, options);
+      observer.observe(document.querySelector('title'), options);
+    }
+  }
+  return apply;
+}

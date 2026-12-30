@@ -7,7 +7,7 @@
   const q = new URLSearchParams(location.search);
   // wasm mode: asked for explicitly, or the page is on a static host that cannot be the native emulator
   if (!q.has('wasm') && !/\.github\.io$/.test(location.hostname)) return;
-  const worker = new Worker('wasm/worker.js', { type: 'module' });
+  const worker = new Worker('wasm/worker.js?v=cb4bdb4c-6213d392', { type: 'module' });
   let onmessage = null, setStatus = () => {}, ready = false, started = false;
   // A manifest that cannot load keeps its message: the page may attach its status line after the
   // failure, and the module finishing its download must not replace it with "wasm loaded".
@@ -41,7 +41,7 @@
     if (m.ready) { ready = true; setStatus(failure || 'wasm loaded — choose firmware'); flush(); }
     if (m.created !== undefined) { const r = pending.get('created'); pending.delete('created'); r && r(m.created); }
     if (m.loaded !== undefined) { const r = pending.get('load' + m.loaded); pending.delete('load' + m.loaded); r && r(m.ok); }
-    if (m.started !== undefined) { started = m.started; setStatus(started ? 'running in WebAssembly' : 'boot failed: ' + (m.error || 'see console')); }
+    if (m.started !== undefined) { started = m.started; setStatus(started ? 'running in WebAssembly' : 'boot failed: ' + (m.error || 'see console'), started ? 'running' : 'error'); }
     if (m.stopped !== undefined) { started = false; setStatus('stopped: code ' + m.stopped); }
     if (m.netText) { onmessage && onmessage(JSON.stringify({ t: 'serial', src: 'node' + m.netText.node, data: m.netText.data })); }
     if (m.netStat) { onmessage && onmessage(JSON.stringify({ t: 'net', ...m.netStat })); }
@@ -54,8 +54,11 @@
   window.EmuLink = {
     connect(handler, status) {
       // the status line is in the header, behind the configuration dialog: mirror it into the dialog too
-      onmessage = handler; setStatus = (s) => { status(s); const el = document.getElementById('fw_status'); if (el) el.textContent = s; }; if (failure) setStatus(failure);
-      fetch('wasm/esp32sim.wasm').then((r) => { if (!r.ok) throw new Error('wasm/esp32sim.wasm: ' + r.status + (r.status === 404 ? ' — build it: tools/wasm-build.sh' : '')); return r.arrayBuffer(); })
+      onmessage = handler; setStatus = (s, state = 'idle') => {
+        const el = document.getElementById('status'); if (el) el.dataset.state = state;
+        status(s); const mirror = document.getElementById('fw_status'); if (mirror) mirror.textContent = s;
+      }; if (failure) setStatus(failure);
+      fetch('wasm/esp32sim.wasm?v=cb4bdb4c-6213d392').then((r) => { if (!r.ok) throw new Error('wasm/esp32sim.wasm: ' + r.status + (r.status === 404 ? ' — build it: tools/wasm-build.sh' : '')); return r.arrayBuffer(); })
         .then((buf) => worker.postMessage({ op: 'init', wasm: buf, frameAck: true, touchTrace: q.has('touchTrace') }, [buf]))
         .catch((e) => setStatus('cannot load wasm: ' + e.message));
       return { send: (d, timing) => { if (!started) return; if (typeof d === 'string') post({ op: 'text', data: d, touchTrace: timing }); else { const b = d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d; post({ op: 'bin', data: b }, [b]); } } };
