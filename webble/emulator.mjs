@@ -8,7 +8,7 @@ const KINDS = { rom: 0, bootloader: 1, ptable: 2, app: 3, elf: 4, flash: 5, scri
 
 export function startEmulator({ fw, onSerial = () => {}, onLog = () => {}, onStatus = () => {} }) {
   const root = new URL('../wasm/', import.meta.url);
-  const worker = new Worker(new URL('worker.js?v=a03b9777-6213d392', root), { type: 'module' });
+  const worker = new Worker(new URL('worker.js?v=a12062b0-6213d392', root), { type: 'module' });
   const lineListeners = [], closeListeners = [];
   const waiting = new Map();
   const commands = new Map();           // id -> { resolve, reject } of a `ble` command
@@ -54,7 +54,7 @@ export function startEmulator({ fw, onSerial = () => {}, onLog = () => {}, onSta
   };
   (async () => {
     onStatus('loading the emulator…');
-    const wasmResponse = await fetch(new URL('esp32sim.wasm?v=a03b9777-6213d392', root));
+    const wasmResponse = await fetch(new URL('esp32sim.wasm?v=a12062b0-6213d392', root));
     if (!wasmResponse.ok) throw new Error('wasm/esp32sim.wasm: ' + wasmResponse.status + (wasmResponse.status === 404 ? ' — build it: tools/wasm-build.sh' : ''));
     const wasm = await wasmResponse.arrayBuffer();
     const ready = once('ready');

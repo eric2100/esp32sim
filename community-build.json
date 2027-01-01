@@ -1,6 +1,6 @@
 {
   "translation_source": "6213d392348ae46995887aaf80577099bdb73430",
-  "upstream_emulator_source": "a03b9777e9a3b6a993e49404004ca1be80cf4e4b",
-  "upstream_wasm_url": "https://mikroverk.github.io/esp32sim/wasm/esp32sim.wasm?v=a03b9777",
-  "wasm_sha256": "a91c4e15fb605a503421bc5b0c0b11c60111ffa5ebc2536f4560bc3dfad757b0"
+  "upstream_emulator_source": "a12062b031fdf43a52cfc05e55754c056f69a3b6",
+  "upstream_wasm_url": "https://mikroverk.github.io/esp32sim/wasm/esp32sim.wasm?v=a12062b0",
+  "wasm_sha256": "2f27d89db454b5e18e7d665f1ab53e6d683b1fe36f3b8aaa875888984c3fa48f"
 }
