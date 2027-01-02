@@ -7,7 +7,7 @@
   const q = new URLSearchParams(location.search);
   // wasm mode: asked for explicitly, or the page is on a static host that cannot be the native emulator
   if (!q.has('wasm') && !/\.github\.io$/.test(location.hostname)) return;
-  const worker = new Worker('wasm/worker.js?v=a12062b0-6213d392', { type: 'module' });
+  const worker = new Worker('wasm/worker.js?v=6ef14477-6213d392', { type: 'module' });
   let onmessage = null, setStatus = () => {}, ready = false, started = false;
   // A manifest that cannot load keeps its message: the page may attach its status line after the
   // failure, and the module finishing its download must not replace it with "wasm loaded".
@@ -58,7 +58,7 @@
         const el = document.getElementById('status'); if (el) el.dataset.state = state;
         status(s); const mirror = document.getElementById('fw_status'); if (mirror) mirror.textContent = s;
       }; if (failure) setStatus(failure);
-      fetch('wasm/esp32sim.wasm?v=a12062b0-6213d392').then((r) => { if (!r.ok) throw new Error('wasm/esp32sim.wasm: ' + r.status + (r.status === 404 ? ' — build it: tools/wasm-build.sh' : '')); return r.arrayBuffer(); })
+      fetch('wasm/esp32sim.wasm?v=6ef14477-6213d392').then((r) => { if (!r.ok) throw new Error('wasm/esp32sim.wasm: ' + r.status + (r.status === 404 ? ' — build it: tools/wasm-build.sh' : '')); return r.arrayBuffer(); })
         .then((buf) => worker.postMessage({ op: 'init', wasm: buf, frameAck: true, touchTrace: q.has('touchTrace') }, [buf]))
         .catch((e) => setStatus('cannot load wasm: ' + e.message));
       return { send: (d, timing) => { if (!started) return; if (typeof d === 'string') post({ op: 'text', data: d, touchTrace: timing }); else { const b = d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d; post({ op: 'bin', data: b }, [b]); } } };
